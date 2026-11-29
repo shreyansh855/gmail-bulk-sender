@@ -51,7 +51,9 @@ app.post("/api/send", async (req, res) => {
 
   try {
     const transporter = nodemailer.createTransport({
-      service: "gmail",
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
       auth: {
         user: String(gmail).trim(),
         pass: String(appPassword).replace(/\s/g, "")
@@ -91,7 +93,15 @@ app.post("/api/send", async (req, res) => {
   }
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Simple Gmail Bulk Sender running on port ${PORT}`);
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
+
+module.exports = app;
+
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Simple Gmail Bulk Sender running on port ${PORT}`);
+  });
+}
