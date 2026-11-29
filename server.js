@@ -7,10 +7,33 @@ const app = express();
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-// Default Security Credentials (You can also set these in Vercel Environment Variables)
-const ADMIN_USER = process.env.ADMIN_USER || "admin";
-const ADMIN_PASS = process.env.ADMIN_PASSWORD || "admin123";
-const AUTH_SECRET = process.env.AUTH_SECRET || "bulk-gmail-auth-secret-key-2026";
+// Strong Security Credentials (override via Vercel Environment Variables: ADMIN_USER & ADMIN_PASSWORD)
+const ADMIN_USER = process.env.ADMIN_USER || "ShreyanshAdmin";
+const ADMIN_PASS = process.env.ADMIN_PASSWORD || "MailerSecure#2026!X9";
+const AUTH_SECRET = process.env.AUTH_SECRET || "bulk-gmail-auth-secret-key-2026-xyz";
+
+// Brute-force protection: Max 5 failed attempts per 5 minutes
+const loginAttempts = new Map();
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const record = loginAttempts.get(ip);
+  if (!record || now > record.resetTime) {
+    loginAttempts.set(ip, { count: 1, resetTime: now + 300000 });
+    return false;
+  }
+  if (record.count >= 5) {
+    return true; // Blocked
+  }
+  record.count += 1;
+  return false;
+}
+
+function safeEqual(a, b) {
+  const strA = String(a || "").trim();
+  const strB = String(b || "").trim();
+  if (strA.length !== strB.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(strA), Buffer.from(strB));
+}
 
 function getValidToken() {
   return crypto.createHmac("sha256", AUTH_SECRET).update(`${ADMIN_USER}:${ADMIN_PASS}`).digest("hex");
@@ -25,10 +48,16 @@ function verifyAuth(req, res, next) {
   return res.status(401).json({ error: "Unauthorized: Invalid or expired session. Please log in." });
 }
 
-// Login API endpoint
+// Login API endpoint with brute-force protection
 app.post("/api/login", (req, res) => {
+  const clientIp = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "global";
+  if (checkRateLimit(clientIp)) {
+    return res.status(429).json({ error: "Too many failed attempts. Locked for 5 minutes for security." });
+  }
+
   const { username, password } = req.body || {};
-  if (String(username || "").trim() === ADMIN_USER && String(password || "").trim() === ADMIN_PASS) {
+  if (safeEqual(username, ADMIN_USER) && safeEqual(password, ADMIN_PASS)) {
+    loginAttempts.delete(clientIp);
     return res.json({ success: true, token: getValidToken(), username: ADMIN_USER });
   }
   return res.status(401).json({ error: "Invalid username or password" });

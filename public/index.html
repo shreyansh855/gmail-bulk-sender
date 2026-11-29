@@ -34,10 +34,10 @@ button:disabled{opacity:.6;cursor:wait}
   <div class="note">Security check: Please enter your username and password to access the Bulk Mailer.</div>
 
   <label for="username">Username</label>
-  <input id="username" placeholder="admin" autocomplete="username">
+  <input id="username" placeholder="Enter username" autocomplete="username">
 
   <label for="password">Password</label>
-  <input id="password" type="password" placeholder="admin123" autocomplete="current-password">
+  <input id="password" type="password" placeholder="Enter password" autocomplete="current-password">
 
   <button id="loginBtn">Log In</button>
   <div id="loginError" class="error-msg"></div>
@@ -46,7 +46,7 @@ button:disabled{opacity:.6;cursor:wait}
 <!-- APP SECTION -->
 <section class="card" id="appCard" style="display:none;">
   <div class="top-bar">
-    <span>Logged in as: <strong id="userBadge">admin</strong></span>
+    <span>Logged in as: <strong id="userBadge">User</strong></span>
     <button class="btn-danger" id="logoutBtn">Logout</button>
   </div>
 
@@ -91,7 +91,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Auth State Management
 function checkAuth() {
   const token = localStorage.getItem("bulk_auth_token");
-  const user = localStorage.getItem("bulk_auth_user") || "admin";
+  const user = localStorage.getItem("bulk_auth_user") || "Authorized";
   if (token) {
     $("loginCard").style.display = "none";
     $("appCard").style.display = "block";
