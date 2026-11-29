@@ -8,9 +8,9 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 // Strong Security Credentials (override via Vercel Environment Variables: ADMIN_USER & ADMIN_PASSWORD)
-const ADMIN_USER = process.env.ADMIN_USER || "ShreyanshAdmin";
-const ADMIN_PASS = process.env.ADMIN_PASSWORD || "MailerSecure#2026!X9";
-const AUTH_SECRET = process.env.AUTH_SECRET || "bulk-gmail-auth-secret-key-2026-xyz";
+const ADMIN_USER = String(process.env.ADMIN_USER || "ShreyanshAdmin").trim();
+const ADMIN_PASS = String(process.env.ADMIN_PASSWORD || "MailerSecure#2026!X9").trim();
+const AUTH_SECRET = String(process.env.AUTH_SECRET || "bulk-gmail-auth-secret-key-2026-xyz").trim();
 
 // Brute-force protection: Max 5 failed attempts per 5 minutes
 const loginAttempts = new Map();
@@ -36,7 +36,7 @@ function safeEqual(a, b) {
 }
 
 function getValidToken() {
-  return crypto.createHmac("sha256", AUTH_SECRET).update(`${ADMIN_USER}:${ADMIN_PASS}`).digest("hex");
+  return crypto.createHmac("sha256", AUTH_SECRET).update(`${ADMIN_USER.toLowerCase()}:${ADMIN_PASS}`).digest("hex");
 }
 
 function verifyAuth(req, res, next) {
@@ -56,7 +56,12 @@ app.post("/api/login", (req, res) => {
   }
 
   const { username, password } = req.body || {};
-  if (safeEqual(username, ADMIN_USER) && safeEqual(password, ADMIN_PASS)) {
+  const inputUser = String(username || "").trim().toLowerCase();
+  const targetUser = ADMIN_USER.toLowerCase();
+  const inputPass = String(password || "").trim();
+  const targetPass = ADMIN_PASS;
+
+  if (safeEqual(inputUser, targetUser) && safeEqual(inputPass, targetPass)) {
     loginAttempts.delete(clientIp);
     return res.json({ success: true, token: getValidToken(), username: ADMIN_USER });
   }
