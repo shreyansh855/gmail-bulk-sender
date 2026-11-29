@@ -1,0 +1,8 @@
+{
+  "name": "simple-gmail-bulk-sender",
+  "version": "1.0.0",
+  "description": "Simple Gmail sender with automatic professional HTML email layout",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.21.2", "nodemailer": "^6.10.1" }
+}

@@ -1,0 +1,26 @@
+SIMPLE GMAIL BULK MAIL SENDER — START
+
+1. ZIP file ko Extract All karein.
+2. Extracted simple-gmail-bulk-sender folder kholein.
+3. Folder ke address bar mein cmd type karke Enter dabayein.
+4. Ye command chalayein:
+   npm.cmd install
+5. Install poora hone ke baad:
+   npm.cmd start
+6. Chrome mein kholein:
+   http://localhost:3000
+
+Form mein sirf screenshot wale fields hain:
+Sender name, Your Gmail, App Password, Email subject, Message body, Recipients, Send all.
+
+Gmail:
+- Google Account par 2-Step Verification on karke 16-digit App Password banayein.
+- Normal Gmail password use na karein.
+- Pehle apne hi doosre email address par test karein.
+- Replies sender ke Gmail mein aayenge; recipient ka normal Reply button automatically hota hai.
+- Sirf permission/opt-in wale recipients ko bhejein. Google sending limits follow karein.
+- Gmail inbox placement (Primary/Promotions/Spam) guarantee nahi hoti.
+- App local computer par http://localhost:3000 par chalti hai.
+- Password share na karein aur app ko public internet par bina security ke host na karein.
+
+Band karne ke liye terminal mein Ctrl+C dabayein.

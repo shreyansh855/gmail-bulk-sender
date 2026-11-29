@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bulk Mail Sender</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:28px 14px;background:#f3f5fb;font-family:Arial,Helvetica,sans-serif;color:#202b3a}
+main{max-width:520px;margin:0 auto}
+.card{background:#fff;border:1px solid #e1e5ed;border-radius:10px;padding:20px 16px;box-shadow:0 2px 6px #172b3a0d}
+h1{text-align:center;font-size:20px;margin:0 0 14px}
+.note{text-align:center;font-size:11px;line-height:1.5;color:#687587;margin-bottom:20px}
+label{display:block;font-size:11px;margin:13px 0 6px}
+input,textarea{display:block;width:100%;padding:10px;border:1px solid #d8dde5;border-radius:6px;background:#fff;font:13px Arial,sans-serif;outline-color:#6250db}
+textarea{resize:vertical;min-height:112px}
+#recipients{min-height:112px}
+.hint{font-size:10px;color:#788493;margin-top:5px}
+button{display:block;margin:18px auto 0;background:#5946d8;color:#fff;border:0;border-radius:6px;padding:9px 17px;font-size:12px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#status{display:none;margin-top:15px;padding:10px;border-radius:6px;background:#f3f6fb;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:420px){body{padding:16px 10px}.card{padding:18px 13px}}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+<h1>Bulk Mail Sender</h1>
+<div class="note">Sends from your Gmail using a Google App Password. Emails use a professional HTML layout. The recipient's normal Reply button works automatically.</div>
+
+<label for="senderName">Sender name</label>
+<input id="senderName" placeholder="Grey Graphics" autocomplete="off">
+
+<label for="gmail">Your Gmail *</label>
+<input id="gmail" type="email" placeholder="yourname@gmail.com" autocomplete="off">
+
+<label for="appPassword">16-digit App Password *</label>
+<input id="appPassword" type="password" placeholder="Google App Password" autocomplete="new-password">
+<div class="hint">Google Account → Security → 2-Step Verification → App passwords.</div>
+
+<label for="subject">Email subject *</label>
+<input id="subject" placeholder="Enter email subject">
+
+<label for="message">Message body *</label>
+<textarea id="message" placeholder="Hi Sir,
+
+I checked your website and would like to ask if you are open to receiving a quotation.
+
+Regards,
+Grey Graphics"></textarea>
+<div class="hint">Your message will be placed inside a professional email design. HTML is generated automatically.</div>
+
+<label for="recipients">Recipients (one per line) *</label>
+<textarea id="recipients" placeholder="client1@example.com&#10;client2@example.com"></textarea>
+<div class="hint" id="count">0 valid</div>
+
+<button id="send">➤ Send all</button>
+<div id="status" role="status"></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function recipientList(){
+  return [...new Set($("recipients").value.split(/[\\n,;]+/).map(v=>v.trim()).filter(Boolean))];
+}
+function updateCount(){
+  const list = recipientList();
+  const valid = list.filter(v=>emailPattern.test(v)).length;
+  $("count").textContent = `${valid} valid`;
+}
+$("recipients").addEventListener("input", updateCount);
+function showStatus(text){
+  $("status").style.display="block";
+  $("status").textContent=text;
+}
+$("send").addEventListener("click", async ()=>{
+  const data = {
+    senderName:$("senderName").value,
+    gmail:$("gmail").value.trim(),
+    appPassword:$("appPassword").value,
+    subject:$("subject").value,
+    message:$("message").value,
+    recipients:$("recipients").value
+  };
+  $("send").disabled=true;
+  showStatus("Sending…");
+  try{
+    const response=await fetch("/api/send",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(data)
+    });
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.error||"Sending failed.");
+    showStatus(result.message+"\\n\\n"+result.results.map(r=>`${r.status}: ${r.to}${r.error?" — "+r.error:""}`).join("\\n"));
+  }catch(error){
+    showStatus(error.message+"\\nCheck that the server is running and Gmail App Password is correct.");
+  }finally{
+    $("send").disabled=false;
+  }
+});
+</script>
+</body>
+</html>
