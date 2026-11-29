@@ -18,51 +18,137 @@ textarea{resize:vertical;min-height:112px}
 .hint{font-size:10px;color:#788493;margin-top:5px}
 button{display:block;margin:18px auto 0;background:#5946d8;color:#fff;border:0;border-radius:6px;padding:9px 17px;font-size:12px;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
+.btn-danger{background:#dc3545;padding:5px 11px;font-size:11px;margin:0}
+.top-bar{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #edf1f7;font-size:11px;color:#687587}
 #status{display:none;margin-top:15px;padding:10px;border-radius:6px;background:#f3f6fb;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.error-msg{color:#d92550;font-size:12px;text-align:center;margin-top:12px;display:none}
 @media(max-width:420px){body{padding:16px 10px}.card{padding:18px 13px}}
 </style>
 </head>
 <body>
 <main>
-<section class="card">
-<h1>Bulk Mail Sender</h1>
-<div class="note">Sends from your Gmail using a Google App Password. Emails use a professional HTML layout. The recipient's normal Reply button works automatically.</div>
 
-<label for="senderName">Sender name</label>
-<input id="senderName" placeholder="Grey Graphics" autocomplete="off">
+<!-- LOGIN SECTION -->
+<section class="card" id="loginCard">
+  <h1>🔒 Admin Login</h1>
+  <div class="note">Security check: Please enter your username and password to access the Bulk Mailer.</div>
 
-<label for="gmail">Your Gmail *</label>
-<input id="gmail" type="email" placeholder="yourname@gmail.com" autocomplete="off">
+  <label for="username">Username</label>
+  <input id="username" placeholder="admin" autocomplete="username">
 
-<label for="appPassword">16-digit App Password *</label>
-<input id="appPassword" type="password" placeholder="Google App Password" autocomplete="new-password">
-<div class="hint">Google Account → Security → 2-Step Verification → App passwords.</div>
+  <label for="password">Password</label>
+  <input id="password" type="password" placeholder="admin123" autocomplete="current-password">
 
-<label for="subject">Email subject *</label>
-<input id="subject" placeholder="Enter email subject">
+  <button id="loginBtn">Log In</button>
+  <div id="loginError" class="error-msg"></div>
+</section>
 
-<label for="message">Message body *</label>
-<textarea id="message" placeholder="Hi Sir,
+<!-- APP SECTION -->
+<section class="card" id="appCard" style="display:none;">
+  <div class="top-bar">
+    <span>Logged in as: <strong id="userBadge">admin</strong></span>
+    <button class="btn-danger" id="logoutBtn">Logout</button>
+  </div>
+
+  <h1>Bulk Mail Sender</h1>
+  <div class="note">Sends from your Gmail using a Google App Password. Emails use a professional HTML layout. The recipient's normal Reply button works automatically.</div>
+
+  <label for="senderName">Sender name</label>
+  <input id="senderName" placeholder="Grey Graphics" autocomplete="off">
+
+  <label for="gmail">Your Gmail *</label>
+  <input id="gmail" type="email" placeholder="yourname@gmail.com" autocomplete="off">
+
+  <label for="appPassword">16-digit App Password *</label>
+  <input id="appPassword" type="password" placeholder="Google App Password" autocomplete="new-password">
+  <div class="hint">Google Account → Security → 2-Step Verification → App passwords.</div>
+
+  <label for="subject">Email subject *</label>
+  <input id="subject" placeholder="Enter email subject">
+
+  <label for="message">Message body *</label>
+  <textarea id="message" placeholder="Hi Sir,
 
 I checked your website and would like to ask if you are open to receiving a quotation.
 
 Regards,
 Grey Graphics"></textarea>
-<div class="hint">Your message will be placed inside a professional email design. HTML is generated automatically.</div>
+  <div class="hint">Your message will be placed inside a professional email design. HTML is generated automatically.</div>
 
-<label for="recipients">Recipients (one per line) *</label>
-<textarea id="recipients" placeholder="client1@example.com&#10;client2@example.com"></textarea>
-<div class="hint" id="count">0 valid</div>
+  <label for="recipients">Recipients (one per line) *</label>
+  <textarea id="recipients" placeholder="client1@example.com&#10;client2@example.com"></textarea>
+  <div class="hint" id="count">0 valid</div>
 
-<button id="send">➤ Send all</button>
-<div id="status" role="status"></div>
+  <button id="send">➤ Send all</button>
+  <div id="status" role="status"></div>
 </section>
+
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Auth State Management
+function checkAuth() {
+  const token = localStorage.getItem("bulk_auth_token");
+  const user = localStorage.getItem("bulk_auth_user") || "admin";
+  if (token) {
+    $("loginCard").style.display = "none";
+    $("appCard").style.display = "block";
+    $("userBadge").textContent = user;
+  } else {
+    $("loginCard").style.display = "block";
+    $("appCard").style.display = "none";
+  }
+}
+
+$("loginBtn").addEventListener("click", async () => {
+  const username = $("username").value.trim();
+  const password = $("password").value.trim();
+  const errorBox = $("loginError");
+  errorBox.style.display = "none";
+
+  if (!username || !password) {
+    errorBox.textContent = "Please enter both username and password.";
+    errorBox.style.display = "block";
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Login failed");
+
+    localStorage.setItem("bulk_auth_token", data.token);
+    localStorage.setItem("bulk_auth_user", data.username);
+    $("password").value = "";
+    checkAuth();
+  } catch (err) {
+    errorBox.textContent = err.message;
+    errorBox.style.display = "block";
+  } finally {
+    $("loginBtn").disabled = false;
+  }
+});
+
+$("password").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("loginBtn").click();
+});
+
+$("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("bulk_auth_token");
+  localStorage.removeItem("bulk_auth_user");
+  checkAuth();
+});
+
+// Mail Sending Logic
 function recipientList(){
-  return [...new Set($("recipients").value.split(/[\\n,;]+/).map(v=>v.trim()).filter(Boolean))];
+  return [...new Set($("recipients").value.split(/[\n,;]+/).map(v=>v.trim()).filter(Boolean))];
 }
 function updateCount(){
   const list = recipientList();
@@ -70,11 +156,19 @@ function updateCount(){
   $("count").textContent = `${valid} valid`;
 }
 $("recipients").addEventListener("input", updateCount);
+
 function showStatus(text){
   $("status").style.display="block";
   $("status").textContent=text;
 }
+
 $("send").addEventListener("click", async ()=>{
+  const token = localStorage.getItem("bulk_auth_token");
+  if (!token) {
+    checkAuth();
+    return;
+  }
+
   const data = {
     senderName:$("senderName").value,
     gmail:$("gmail").value.trim(),
@@ -86,20 +180,31 @@ $("send").addEventListener("click", async ()=>{
   $("send").disabled=true;
   showStatus("Sending…");
   try{
-    const response=await fetch("/api/send",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(data)
+    const response = await fetch("/api/send", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify(data)
     });
-    const result=await response.json();
-    if(!response.ok) throw new Error(result.error||"Sending failed.");
-    showStatus(result.message+"\\n\\n"+result.results.map(r=>`${r.status}: ${r.to}${r.error?" — "+r.error:""}`).join("\\n"));
-  }catch(error){
-    showStatus(error.message+"\\nCheck that the server is running and Gmail App Password is correct.");
-  }finally{
+    const result = await response.json();
+    if (response.status === 401) {
+      localStorage.removeItem("bulk_auth_token");
+      checkAuth();
+      throw new Error("Session expired. Please log in again.");
+    }
+    if (!response.ok) throw new Error(result.error || "Sending failed.");
+    showStatus(result.message + "\n\n" + result.results.map(r=>`${r.status}: ${r.to}${r.error?" — "+r.error:""}`).join("\n"));
+  } catch(error) {
+    showStatus(error.message + "\nCheck that Gmail App Password is correct.");
+  } finally {
     $("send").disabled=false;
   }
 });
+
+// Initialize on page load
+checkAuth();
 </script>
 </body>
 </html>

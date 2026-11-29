@@ -1,10 +1,38 @@
 const express = require("express");
 const nodemailer = require("nodemailer");
 const path = require("path");
+const crypto = require("crypto");
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+
+// Default Security Credentials (You can also set these in Vercel Environment Variables)
+const ADMIN_USER = process.env.ADMIN_USER || "admin";
+const ADMIN_PASS = process.env.ADMIN_PASSWORD || "admin123";
+const AUTH_SECRET = process.env.AUTH_SECRET || "bulk-gmail-auth-secret-key-2026";
+
+function getValidToken() {
+  return crypto.createHmac("sha256", AUTH_SECRET).update(`${ADMIN_USER}:${ADMIN_PASS}`).digest("hex");
+}
+
+function verifyAuth(req, res, next) {
+  const authHeader = req.headers["authorization"] || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (token && token === getValidToken()) {
+    return next();
+  }
+  return res.status(401).json({ error: "Unauthorized: Invalid or expired session. Please log in." });
+}
+
+// Login API endpoint
+app.post("/api/login", (req, res) => {
+  const { username, password } = req.body || {};
+  if (String(username || "").trim() === ADMIN_USER && String(password || "").trim() === ADMIN_PASS) {
+    return res.json({ success: true, token: getValidToken(), username: ADMIN_USER });
+  }
+  return res.status(401).json({ error: "Invalid username or password" });
+});
 
 const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
 
@@ -14,7 +42,7 @@ function escapeHtml(value) {
   }[char]));
 }
 
-app.post("/api/send", async (req, res) => {
+app.post("/api/send", verifyAuth, async (req, res) => {
   const { senderName, gmail, appPassword, subject, message, recipients } = req.body || {};
 
   if (!validEmail(gmail) || !appPassword || !String(subject || "").trim() ||
