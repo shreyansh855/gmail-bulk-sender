@@ -120,13 +120,20 @@ app.post("/api/send", verifyAuth, async (req, res) => {
         user: String(gmail).trim(),
         pass: String(appPassword).replace(/\s/g, "")
       },
-      connectionTimeout: 15000,
-      greetingTimeout: 15000,
-      socketTimeout: 20000
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000
     });
 
     const results = [];
+    let fatalAuthError = null;
+
     for (const to of recipientList) {
+      if (fatalAuthError) {
+        results.push({ to, status: "Failed", error: fatalAuthError });
+        continue;
+      }
+
       try {
         const info = await transporter.sendMail({
           from: { name: displayName, address: String(gmail).trim() },
@@ -138,18 +145,35 @@ app.post("/api/send", verifyAuth, async (req, res) => {
         });
         results.push({ to, status: "Sent", messageId: info.messageId });
       } catch (error) {
-        results.push({ to, status: "Failed", error: error.message });
+        const errMsg = error.message || String(error);
+        results.push({ to, status: "Failed", error: errMsg });
+
+        if (error.code === 'EAUTH' || (error.responseCode && error.responseCode === 535) || errMsg.includes("535-5.7.8")) {
+          fatalAuthError = "Google rejected login: Check your Gmail address and 16-digit Google App Password.";
+        }
       }
     }
 
     const sent = results.filter(item => item.status === "Sent").length;
+    const failed = results.length - sent;
+
     res.json({
-      message: `${sent}/${results.length} emails accepted by Gmail SMTP. Inbox placement is not guaranteed.`,
+      success: sent > 0,
+      allSent: sent === results.length,
+      sentCount: sent,
+      failedCount: failed,
+      total: results.length,
+      message: sent === results.length
+        ? `All ${sent} email(s) accepted by Gmail SMTP.`
+        : sent > 0
+          ? `${sent} sent successfully, ${failed} failed.`
+          : `Sending failed for all ${results.length} email(s).`,
       results
     });
   } catch (error) {
     res.status(500).json({
-      error: "Gmail login/send error: " + error.message +
+      success: false,
+      error: "Gmail connection error: " + error.message +
         ". Check your Gmail address and Google App Password."
     });
   }
