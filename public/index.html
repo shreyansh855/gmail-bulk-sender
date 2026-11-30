@@ -1,382 +1,175 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bulk Mail Sender</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;padding:28px 14px;background:#f3f5fb;font-family:Arial,Helvetica,sans-serif;color:#202b3a}
-main{max-width:540px;margin:0 auto}
-.card{background:#fff;border:1px solid #e1e5ed;border-radius:10px;padding:22px 18px;box-shadow:0 2px 6px #172b3a0d}
-h1{text-align:center;font-size:20px;margin:0 0 14px}
-.note{text-align:center;font-size:11px;line-height:1.5;color:#687587;margin-bottom:20px}
-label{display:block;font-size:11px;margin:13px 0 6px;font-weight:600}
-input,textarea{display:block;width:100%;padding:10px;border:1px solid #d8dde5;border-radius:6px;background:#fff;font:13px Arial,sans-serif;outline-color:#6250db}
-textarea{resize:vertical;min-height:112px}
-#recipients{min-height:112px}
-.hint{font-size:10px;color:#788493;margin-top:5px}
-button{display:block;margin:18px auto 0;background:#5946d8;color:#fff;border:0;border-radius:6px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;transition:background 0.2s}
-button:hover{background:#4835c4}
-button:disabled{opacity:.6;cursor:wait}
-.btn-danger{background:#dc3545;padding:5px 11px;font-size:11px;margin:0}
-.btn-danger:hover{background:#bb2d3b}
-.top-bar{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #edf1f7;font-size:11px;color:#687587}
-.error-msg{color:#d92550;font-size:12px;text-align:center;margin-top:12px;display:none}
-
-/* Status Card & Alert Styles */
-#status{display:none;margin-top:20px;border-radius:8px;border:1px solid transparent;font-size:13px;animation:fadeIn 0.25s ease-in-out}
-@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-
-.status-box{padding:16px}
-.status-loading{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
-.status-success{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
-.status-warning{background:#fffbeb;border-color:#fde68a;color:#92400e}
-.status-danger{background:#fef2f2;border-color:#fecaca;color:#991b1b}
-
-.status-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:bold;font-size:14px}
-.status-pill{display:inline-block;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:700;text-transform:uppercase}
-.pill-green{background:#16a34a;color:#fff}
-.pill-red{background:#dc2626;color:#fff}
-.pill-yellow{background:#d97706;color:#fff}
-.pill-blue{background:#2563eb;color:#fff}
-
-.status-message{font-size:12px;line-height:1.6;margin-bottom:10px}
-.status-list{margin-top:12px;border-top:1px solid rgba(0,0,0,0.08);padding-top:10px;max-height:220px;overflow-y:auto}
-.status-item{padding:7px 0;border-bottom:1px solid rgba(0,0,0,0.05);font-size:12px}
-.status-item:last-child{border-bottom:none}
-.status-item-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.status-email{font-weight:600;word-break:break-all}
-.status-item-err{font-size:11px;color:#b91c1c;margin-top:4px;padding:3px 6px;background:rgba(239,68,68,0.08);border-left:3px solid #dc2626;border-radius:2px}
-.spinner{display:inline-block;width:14px;height:14px;border:2px solid #2563eb;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-@media(max-width:420px){body{padding:16px 10px}.card{padding:18px 13px}}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Mail Console</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-<main>
-
-<!-- LOGIN SECTION -->
-<section class="card" id="loginCard">
-  <h1>🔒 Admin Login</h1>
-  <div class="note">Security check: Please enter your username and password to access the Bulk Mailer.</div>
-
-  <label for="username">Username</label>
-  <input id="username" placeholder="Enter username" autocomplete="username">
-
-  <label for="password">Password</label>
-  <input id="password" type="password" placeholder="Enter password" autocomplete="current-password">
-
-  <button id="loginBtn">Log In</button>
-  <div id="loginError" class="error-msg"></div>
-</section>
-
-<!-- APP SECTION -->
-<section class="card" id="appCard" style="display:none;">
-  <div class="top-bar">
-    <span>Logged in as: <strong id="userBadge">User</strong></span>
-    <button class="btn-danger" id="logoutBtn">Logout</button>
-  </div>
-
-  <h1>Bulk Mail Sender</h1>
-  <div class="note">Sends from your Gmail using a Google App Password. Emails use a professional HTML layout. The recipient's normal Reply button works automatically.</div>
-
-  <label for="senderName">Sender name</label>
-  <input id="senderName" placeholder="Grey Graphics" autocomplete="off">
-
-  <label for="gmail">Your Gmail *</label>
-  <input id="gmail" type="email" placeholder="yourname@gmail.com" autocomplete="off">
-
-  <label for="appPassword">16-digit App Password *</label>
-  <input id="appPassword" type="password" placeholder="Google App Password (16 characters)" autocomplete="new-password">
-  <div class="hint">Google Account → Security → 2-Step Verification → App passwords.</div>
-
-  <label for="subject">Email subject *</label>
-  <input id="subject" placeholder="Enter email subject">
-
-  <label for="message">Message body *</label>
-  <textarea id="message" placeholder="Hi Sir,
-
-I checked your website and would like to ask if you are open to receiving a quotation.
-
-Regards,
-Grey Graphics"></textarea>
-  <div class="hint">Your message will be placed inside a professional email design. HTML is generated automatically.</div>
-
-  <label for="recipients">Recipients (one per line) *</label>
-  <textarea id="recipients" placeholder="client1@example.com&#10;client2@example.com"></textarea>
-  <div class="hint" id="count">0 valid</div>
-
-  <button id="send">➤ Send all</button>
-  <div id="status" role="status"></div>
-</section>
-
-</main>
-<script>
-const $ = id => document.getElementById(id);
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function escapeHtml(str) {
-  return String(str || "").replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[c]));
-}
-
-// Auth State Management
-function checkAuth() {
-  const token = localStorage.getItem("bulk_auth_token");
-  const user = localStorage.getItem("bulk_auth_user") || "Authorized";
-  if (token) {
-    $("loginCard").style.display = "none";
-    $("appCard").style.display = "block";
-    $("userBadge").textContent = user;
-  } else {
-    $("loginCard").style.display = "block";
-    $("appCard").style.display = "none";
-  }
-}
-
-$("loginBtn").addEventListener("click", async () => {
-  const username = $("username").value.trim();
-  const password = $("password").value.trim();
-  const errorBox = $("loginError");
-  errorBox.style.display = "none";
-
-  if (!username || !password) {
-    errorBox.textContent = "Please enter both username and password.";
-    errorBox.style.display = "block";
-    return;
-  }
-
-  $("loginBtn").disabled = true;
-  try {
-    const res = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Login failed");
-
-    localStorage.setItem("bulk_auth_token", data.token);
-    localStorage.setItem("bulk_auth_user", data.username);
-    $("password").value = "";
-    checkAuth();
-  } catch (err) {
-    errorBox.textContent = err.message;
-    errorBox.style.display = "block";
-  } finally {
-    $("loginBtn").disabled = false;
-  }
-});
-
-$("password").addEventListener("keydown", e => {
-  if (e.key === "Enter") $("loginBtn").click();
-});
-
-$("logoutBtn").addEventListener("click", () => {
-  localStorage.removeItem("bulk_auth_token");
-  localStorage.removeItem("bulk_auth_user");
-  checkAuth();
-});
-
-// Mail Helper Logic
-function recipientList(){
-  return [...new Set($("recipients").value.split(/[\n,;]+/).map(v=>v.trim()).filter(Boolean))];
-}
-function updateCount(){
-  const list = recipientList();
-  const valid = list.filter(v=>emailPattern.test(v)).length;
-  $("count").textContent = `${valid} valid`;
-}
-$("recipients").addEventListener("input", updateCount);
-
-// Status Display Functions
-function showLoading() {
-  const statusEl = $("status");
-  statusEl.className = "status-box status-loading";
-  statusEl.style.display = "block";
-  statusEl.innerHTML = `
-    <div class="status-header">
-      <span><span class="spinner"></span> Sending Emails...</span>
-      <span class="status-pill pill-blue">Working</span>
-    </div>
-    <div class="status-message">Connecting to Gmail SMTP and sending emails. Please do not close this window...</div>
-  `;
-  statusEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-}
-
-function showResult(data) {
-  const statusEl = $("status");
-  statusEl.style.display = "block";
-
-  const total = data.total || (data.results ? data.results.length : 0);
-  const sent = data.sentCount !== undefined ? data.sentCount : (data.results ? data.results.filter(r => r.status === "Sent").length : 0);
-  const failed = data.failedCount !== undefined ? data.failedCount : (total - sent);
-
-  let boxClass = "status-box ";
-  let pillClass = "status-pill ";
-  let headerText = "";
-  let pillText = "";
-
-  if (sent === total && total > 0) {
-    boxClass += "status-success";
-    pillClass += "pill-green";
-    headerText = "✅ Emails Sent Successfully!";
-    pillText = "All Sent";
-  } else if (sent > 0 && failed > 0) {
-    boxClass += "status-warning";
-    pillClass += "pill-yellow";
-    headerText = "⚠️ Partially Sent";
-    pillText = `${sent} Sent / ${failed} Failed`;
-  } else {
-    boxClass += "status-danger";
-    pillClass += "pill-red";
-    headerText = "❌ Sending Failed";
-    pillText = "Failed";
-  }
-
-  statusEl.className = boxClass;
-
-  let html = `
-    <div class="status-header">
-      <span>${headerText}</span>
-      <span class="${pillClass}">${pillText}</span>
-    </div>
-    <div class="status-message">${escapeHtml(data.message || "")}</div>
-  `;
-
-  if (failed > 0 && sent === 0) {
-    html += `
-      <div style="background:rgba(239,68,68,0.1);padding:10px 12px;border-radius:6px;margin:10px 0;font-size:11px;line-height:1.5;">
-        <strong>Common Reasons for Failure:</strong>
-        <ul style="margin:4px 0 0;padding-left:18px;">
-          <li>Google rejected your password: Make sure you use a 16-character <strong>Google App Password</strong> (not your normal Gmail password).</li>
-          <li>Make sure <strong>2-Step Verification</strong> is turned ON in your Google Account.</li>
-          <li>Verify your Gmail address is typed without any typos.</li>
-        </ul>
-      </div>
-    `;
-  }
-
-  if (data.results && data.results.length > 0) {
-    html += `<div class="status-list">`;
-    for (const r of data.results) {
-      const isSent = r.status === "Sent";
-      html += `
-        <div class="status-item">
-          <div class="status-item-row">
-            <span class="status-email">${escapeHtml(r.to)}</span>
-            <span class="status-pill ${isSent ? "pill-green" : "pill-red"}">${isSent ? "✓ Sent" : "✕ Failed"}</span>
-          </div>
-          ${r.error ? `<div class="status-item-err">${escapeHtml(r.error)}</div>` : ""}
+    <!-- Password Gate Overlay -->
+    <div id="password-gate" class="password-gate">
+        <div class="gate-card fade-in">
+            <div class="gate-icon">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h2>Access Protected</h2>
+            <p>Enter the password to continue</p>
+            <form id="gate-form" autocomplete="off">
+                <div class="form-group">
+                    <div class="password-wrapper">
+                        <input type="password" id="gate-password" placeholder="Enter password..." autocomplete="off" required>
+                        <button type="button" id="toggle-gate-password" class="icon-button"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                </div>
+                <div id="gate-error" class="gate-error hidden">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Incorrect password</span>
+                </div>
+                <button type="submit" id="gate-submit-btn" class="btn btn-primary btn-block">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Enter
+                </button>
+            </form>
         </div>
-      `;
-    }
-    html += `</div>`;
-  }
-
-  statusEl.innerHTML = html;
-  statusEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-}
-
-function showError(msg) {
-  const statusEl = $("status");
-  statusEl.className = "status-box status-danger";
-  statusEl.style.display = "block";
-  statusEl.innerHTML = `
-    <div class="status-header">
-      <span>❌ Error Sending Emails</span>
-      <span class="status-pill pill-red">Failed</span>
     </div>
-    <div class="status-message">${escapeHtml(msg)}</div>
-    <div style="background:rgba(239,68,68,0.1);padding:10px 12px;border-radius:6px;margin:10px 0;font-size:11px;line-height:1.5;">
-      <strong>Checklist:</strong> Make sure 2-Step Verification is ON, your Gmail address is correct, and you are using a 16-digit Google App Password.
+
+    <div class="app-container hidden" id="main-app">
+        <!-- Header -->
+        <header class="app-header">
+            <h1><i class="fa-solid fa-shield-halved"></i> Secure Mail Console</h1>
+        </header>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard-section">
+            <div class="dashboard-header fade-in">
+                <h2><i class="fa-solid fa-paper-plane"></i> Bulk Email Sender</h2>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- Composer Card -->
+                <div class="card composer-card fade-in delay-1">
+                    <h3><i class="fa-solid fa-pen-to-square"></i> Compose Message</h3>
+                    <form id="compose-form">
+                        <div class="form-row">
+                            <div class="form-group half">
+                                <label for="dashboard-email">Your Gmail</label>
+                                <input type="email" id="dashboard-email" placeholder="you@gmail.com" required>
+                            </div>
+                            <div class="form-group half">
+                                <label for="dashboard-password">App Password</label>
+                                <div class="password-wrapper">
+                                    <input type="password" id="dashboard-password" placeholder="16-char app password"
+                                        required>
+                                    <button type="button" id="toggle-password" class="icon-button"><i
+                                            class="fa-regular fa-eye"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group half">
+                                <label for="sender-name">Sender Name</label>
+                                <input type="text" id="sender-name" placeholder="E.g., John Doe" required>
+                            </div>
+                            <div class="form-group half">
+                                <label for="subject">Email Subject</label>
+                                <input type="text" id="subject" placeholder="Enter subject line..." required>
+                            </div>
+                        </div>
+                        <div class="form-group flex-grow">
+                            <label for="message-body">Message Body (Plain Text)</label>
+                            <div class="message-composer-box">
+                                <textarea id="message-body" placeholder="Write your email here..." required></textarea>
+                                <div class="message-attachment-bar">
+                                    <input type="file" id="file-attachment" multiple style="display: none;">
+                                    <button type="button" id="attach-file-btn" class="btn btn-outline btn-sm" onclick="document.getElementById('file-attachment').click()">
+                                        <i class="fa-solid fa-paperclip"></i> Add Files
+                                    </button>
+                                    <div id="attached-files-list" class="attached-files-list"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Anti Spam Turnstile -->
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label><i class="fa-solid fa-shield-cat"></i> Spam Protection</label>
+                            <div class="cf-turnstile" data-sitekey="1x00000000000000000000AA" data-theme="light"></div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Recipients & Control Card -->
+                <div class="right-column">
+                    <div class="card recipients-card fade-in delay-2">
+                        <div class="card-header-flex">
+                            <h3><i class="fa-solid fa-users"></i> Recipients</h3>
+                            <span class="badge" id="detected-count">0 found</span>
+                        </div>
+                        <p class="help-subtext">Paste emails (comma separated, new lines, or Excel copy)</p>
+                        <div class="form-group flex-grow">
+                            <textarea id="recipients-input"
+                                placeholder="john@example.com&#10;jane@example.com"></textarea>
+                        </div>
+                        <div id="email-validation-error" class="error-message hidden">
+                            <i class="fa-solid fa-triangle-exclamation"></i> <span>Please enter valid recipients.</span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Monitor Card -->
+                    <div class="card progress-card fade-in delay-3">
+                        <h3><i class="fa-solid fa-chart-pie"></i> Progress Monitor</h3>
+
+                        <div class="stats-grid">
+                            <div class="stat-box neutral">
+                                <span class="stat-label">Total</span>
+                                <span class="stat-value" id="stat-total">0</span>
+                            </div>
+                            <div class="stat-box success">
+                                <span class="stat-label">Sent</span>
+                                <span class="stat-value" id="stat-sent">0</span>
+                            </div>
+                            <div class="stat-box danger">
+                                <span class="stat-label">Failed</span>
+                                <span class="stat-value" id="stat-failed">0</span>
+                            </div>
+                            <div class="stat-box warning">
+                                <span class="stat-label">Remaining</span>
+                                <span class="stat-value" id="stat-remaining">0</span>
+                            </div>
+                        </div>
+
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="progress-bar" style="width: 0%;"></div>
+                        </div>
+
+                        <div class="status-indicator">
+                            <i id="status-icon" class="fa-solid fa-circle-pause text-muted"></i>
+                            <span id="status-text">Ready to send</span>
+                        </div>
+
+                        <div class="control-buttons">
+                            <button type="button" id="send-btn" class="btn btn-success btn-lg flex-1">
+                                <i class="fa-solid fa-paper-plane"></i> Send All
+                            </button>
+                            <button type="button" id="stop-btn" class="btn btn-danger btn-lg flex-1 hidden">
+                                <i class="fa-solid fa-stop"></i> Stop Sending
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
-  `;
-  statusEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-}
 
-// Send Button Handler
-$("send").addEventListener("click", async () => {
-  const token = localStorage.getItem("bulk_auth_token");
-  if (!token) {
-    checkAuth();
-    return;
-  }
-
-  const gmailVal = $("gmail").value.trim();
-  const appPassVal = $("appPassword").value.trim();
-  const subjectVal = $("subject").value.trim();
-  const messageVal = $("message").value.trim();
-  const recipientsVal = $("recipients").value.trim();
-
-  if (!gmailVal || !appPassVal || !subjectVal || !messageVal || !recipientsVal) {
-    showError("Please fill in all required fields (Gmail, App Password, Subject, Message, Recipients).");
-    return;
-  }
-
-  const list = recipientList();
-  if (list.length === 0) {
-    showError("Please enter at least one valid recipient email.");
-    return;
-  }
-
-  const data = {
-    senderName: $("senderName").value,
-    gmail: gmailVal,
-    appPassword: appPassVal,
-    subject: subjectVal,
-    message: messageVal,
-    recipients: recipientsVal
-  };
-
-  $("send").disabled = true;
-  $("send").textContent = "⏳ Sending…";
-  showLoading();
-
-  try {
-    const response = await fetch("/api/send", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      },
-      body: JSON.stringify(data)
-    });
-
-    if (response.status === 401) {
-      localStorage.removeItem("bulk_auth_token");
-      checkAuth();
-      showError("Session expired. Please log in again.");
-      return;
-    }
-
-    const contentType = response.headers.get("content-type") || "";
-    let result;
-    if (contentType.includes("application/json")) {
-      result = await response.json();
-    } else {
-      const text = await response.text();
-      throw new Error(`Server returned error (${response.status}): ${text.slice(0, 150)}`);
-    }
-
-    if (!response.ok) {
-      throw new Error(result.error || `Server error (${response.status})`);
-    }
-
-    showResult(result);
-  } catch (error) {
-    showError(error.message || "Sending failed. Please check your internet connection and Gmail App Password.");
-  } finally {
-    $("send").disabled = false;
-    $("send").textContent = "➤ Send all";
-  }
-});
-
-// Initialize on page load
-checkAuth();
-</script>
+    <!-- Cloudflare Turnstile -->
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <script src="script.js"></script>
 </body>
+
 </html>
