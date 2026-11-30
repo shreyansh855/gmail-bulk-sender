@@ -86,22 +86,46 @@ app.post("/api/send-batch", async (req, res) => {
   let sent = 0;
   let failed = 0;
 
-  // Send batch in parallel for fast throughput
-  await Promise.all(recipients.map(async (to) => {
+  const delay = ms => new Promise(res => setTimeout(res, ms));
+
+  // Format message as clean HTML so Gmail recognizes standard multipart/alternative (high deliverability)
+  const safeMessageHtml = String(messageBody || "")
+    .replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+    .replace(/\r?\n/g, "<br>");
+
+  const htmlBody = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #1f2937; margin: 0; padding: 12px 0;">
+  <div style="max-width: 640px;">
+    ${safeMessageHtml}
+  </div>
+</body>
+</html>`;
+
+  // Send sequentially with natural delay to prevent Google SMTP burst spam-detection
+  for (let i = 0; i < recipients.length; i++) {
+    const to = recipients[i];
     try {
       await transporter.sendMail({
-        from: { name: displayName, address: String(email).trim() },
+        from: `"${displayName.replace(/"/g, '')}" <${String(email).trim()}>`,
         to: String(to).trim(),
         replyTo: String(email).trim(),
         subject: String(subject).trim(),
         text: String(messageBody),
+        html: htmlBody,
+        priority: "normal",
         attachments: formattedAttachments
       });
       sent++;
     } catch (err) {
       failed++;
     }
-  }));
+
+    if (i < recipients.length - 1) {
+      await delay(350); // 350ms human-like pacing between emails
+    }
+  }
 
   return res.json({
     success: true,
